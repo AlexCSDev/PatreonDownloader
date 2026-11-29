@@ -334,7 +334,19 @@ namespace PatreonDownloader.Implementation
                     }
                 }
 
-                if (!string.IsNullOrEmpty(entry.Url))
+                //The post file is often the same file as one of the post's media/attachments (e.g. the first image),
+                //don't download it twice
+                PatreonCrawledUrl duplicateEntry = string.IsNullOrEmpty(entry.Url)
+                    ? null
+                    : crawledUrls.FirstOrDefault(x => x.PostId == entry.PostId &&
+                                                      (x.UrlType == PatreonCrawledUrlType.PostMedia || x.UrlType == PatreonCrawledUrlType.PostAttachment) &&
+                                                      PatreonFileHashHelper.IsSameFile(x.Url, entry.Url));
+
+                if (duplicateEntry != null)
+                {
+                    _logger.Info($"[{jsonEntry.Id}] Post file is the same file as {(duplicateEntry.UrlType == PatreonCrawledUrlType.PostMedia ? "media" : "attachment")} {duplicateEntry.FileId}, skipping: {entry.Url}");
+                }
+                else if (!string.IsNullOrEmpty(entry.Url))
                 {
                     entry.UrlType = PatreonCrawledUrlType.PostFile;
                     _logger.Info($"[{jsonEntry.Id}] New entry: {entry.Url}");
